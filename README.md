@@ -92,35 +92,14 @@ The first version used TensorFlow/Keras. For the revision, the network was re-im
 
 ## Evaluation protocols
 
-- **Patient level (revision, all reported results).** 100 runs of five-fold cross-validation stratified by density and grouped by woman (`StratifiedGroupKFold`); both the partition and the initialization are re-drawn in every run, giving 100 × 5 = **500 models per task**. The scaler is fitted on the training folds only. Confidence intervals: patient-level bootstrap of the out-of-fold predictions.
-- **Image level (first version, files unchanged).** `StratifiedKFold` (seed 42), the same five folds in 100 runs that differ only by the weight initialization (500 models per task). The scaler was fitted on the whole dataset, and the two breasts of a woman could fall in different folds.
+- **Patient level (revision, analyses of `analysis/`).** 100 runs of five-fold cross-validation stratified by density and grouped by woman (`StratifiedGroupKFold`); both the partition and the initialization are re-drawn in every run, giving 100 × 5 = **500 models per task**. The scaler is fitted on the training folds only. Confidence intervals: patient-level bootstrap of the out-of-fold predictions.
+- **First version (files unchanged).** Image level: `StratifiedKFold` (seed 42), the same five folds in 100 runs that differ only by the weight initialization (500 models per task); the scaler was fitted on the whole dataset, and the two breasts of a woman could fall in different folds. Patient level: `StratifiedGroupKFold`, 10 repetitions (50 models per task), scaler fitted on the training folds.
 
 **Patient grouping.** The analyses of `analysis/` group the two CC images of each woman. Since the marker files contain no patient identifier, the pairs are reconstructed in `analysis/load.py` from the order of the rows, the age and the similarity of the markers. The reconstruction gives exactly 3,793 women with concordant breasts, 36 images of 18 discordant women and one woman with three images, and no woman appears in both the training and the test folds of any of the 500 folds.
 
 ---
 
-## Results (patient level, Mammomat Inspiration subset, 7,587 images)
-
-Mean ± SD over the 500 models; 95% CI from the patient-level bootstrap.
-
-| Task | Accuracy | Balanced acc. | AUC | MCC | Other |
-|---|---|---|---|---|---|
-| AB/CD | 94.32 ± 0.58 [93.7, 95.0] | 76.59 ± 3.30 | 94.91 ± 1.06 | 0.61 | Se (CD) 98.1, Sp (AB) 55.1 |
-| A/B/C/D | 83.32 ± 0.89 [82.2, 84.3] | 48.73 ± 3.91 | 89.42 ± 1.79 | 0.48 | quadratic κ 0.52 |
-| Majority class | 91.22 / 78.25 | 50 / 25 | 50 | 0 | |
-
-- **Threshold (AB/CD).** With a threshold selected on the training folds (Youden), sensitivity 87.4% and specificity 88.4% on the test folds.
-- **Per class (A/B/C/D).** Recall A 10.9%, B 53.6%, C 94.8%, D 35.6%: the four-category output is not reliable for the minority categories.
-- **Comparators (same markers and folds).** For AB/CD the network had a higher AUC than logistic regression (94.9% versus 93.0%) and an RBF SVM (89.4%), and a similar AUC to random forest (94.2%) and gradient boosting (94.3%). A proportional-odds ordinal model fails because M2 and M3 are not monotonic in density.
-- **Markers.** Every marker contributes for AB/CD (removing any one lowers the AUC by 1.0–2.8 points); for A/B/C/D, M1 adds nothing measurable once M2–M4 are present.
-- **Calibration.** The focal-loss outputs are under-confident (ECE 11.3% for AB/CD); cross-fitted Platt scaling reduces the ECE to 0.4%.
-
-![Confusion matrices](analysis/results/figures/confusion.png)
-![ROC, precision-recall and reliability](analysis/results/figures/roc_pr_calib.png)
-
-### Results of the first version (Keras, unchanged)
-
-Mammomat Inspiration subset (7,623 CC images)
+## Results (Mammomat Inspiration subset, 7,623 CC images)
 
 | Task | Level | Accuracy | AUC | F1 (weighted) | Sensitivity |
 |---|---|---|---|---|---|
@@ -132,7 +111,18 @@ Mammomat Inspiration subset (7,623 CC images)
 - **Image level:** `StratifiedKFold` (seed 42), the same five folds in 100 runs differing only by the weight initialization (500 models per task); scaler fitted on all images.
 - **Patient level:** `StratifiedGroupKFold` grouped by woman, scaler fitted on the training folds, folds re-drawn in each of 10 repetitions (50 models per task); 7,587 images of 3,793 women (the 18 women with discordant breasts excluded).
 - For AB/CD, sensitivity is the recall of C or D. For A/B/C/D, sensitivity is the support-weighted recall, which equals the accuracy by definition.
-- The two levels differ by less than one standard deviation. The revision (table above) replaces both with a single patient-level protocol of 100 repetitions.
+- The two levels differ by less than one standard deviation, so splitting the two breasts of a woman across folds did not inflate the image-level estimates.
+
+### Additional analyses of the revision (patient level, 100 repetitions, 500 models per task)
+
+- **Threshold (AB/CD).** With a threshold selected on the training folds (Youden), sensitivity 87.4% and specificity 88.4% on the test folds.
+- **Per class (A/B/C/D).** Recall A 10.9%, B 53.6%, C 94.8%, D 35.6%: the four-category output is not reliable for the minority categories.
+- **Comparators (same markers and folds).** For AB/CD the network had a higher AUC than logistic regression (94.9% versus 93.0%) and an RBF SVM (89.4%), and a similar AUC to random forest (94.2%) and gradient boosting (94.3%). A proportional-odds ordinal model fails because M2 and M3 are not monotonic in density.
+- **Markers.** Every marker contributes for AB/CD (removing any one lowers the AUC by 1.0–2.8 points); for A/B/C/D, M1 adds nothing measurable once M2–M4 are present.
+- **Calibration.** The focal-loss outputs are under-confident (ECE 11.3% for AB/CD); cross-fitted Platt scaling reduces the ECE to 0.4%.
+
+![Confusion matrices](analysis/results/figures/confusion.png)
+![ROC, precision-recall and reliability](analysis/results/figures/roc_pr_calib.png)
 
 ### All four VinDr-Mammo devices (image level, first version)
 
