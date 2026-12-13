@@ -22,9 +22,9 @@ Two tasks are addressed:
 | `Indipendence_of_Variables.ipynb` | Boxplots and pairwise tests between categories (first version) |
 | `Model for Density clasification__ (AB-CD)_(A-B-CD)_(A-B-C-D).ipynb` | Image-level cross-validation of the first version (Keras) |
 | `best_model_5fold_*.keras` | Networks of the image-level experiment |
-| `analysis/` | **Revision**: patient-level protocol, comparators, statistics, HBM validation and all new tables and figures |
-| `analysis/data/bimodality_in_polygon_metrics.csv` | HBM, Wang's BI, Sarle's coefficient, Hartigan's dip and ROI sizes computed in ROI_2 (same row order as `A_2.csv` … `D_2.csv` within each category) |
-| `analysis/results/` | Results of the revision (JSON summaries) and figures |
+| `Analysis/` | **Revision**: patient-level protocol, comparators, statistics, HBM validation and all new tables and figures |
+| `Analysis/Data/bimodality_in_polygon_metrics.csv` | HBM, Wang's BI, Sarle's coefficient, Hartigan's dip and ROI sizes computed in ROI_2 (same row order as `A_2.csv` … `D_2.csv` within each category) |
+| `Analysis/Results/` | Results of the revision (JSON summaries) and figures |
 
 The files of the first version (image-level notebooks, `*_2.csv`, `.keras` models) are unchanged.
 
@@ -72,7 +72,7 @@ Let *H* be the grey-level histogram of ROI_2 (grey levels 1–255).
 
 **What HBM measures.** HBM does not depend on the spread of the histogram, only on its shape: 0.307 for a Laplace distribution, 0.407 for any Gaussian, 0.50 for a uniform distribution. No unimodal histogram exceeded 0.505 in our simulations, and balanced two-mode mixtures exceed 0.5 when the modes are more than about 3σ apart. HBM is therefore a measure of two-cluster separability rather than a test of modality. On the mammograms it separates AB from CD much better than established bimodality statistics computed in the same regions (AUC 0.885, versus 0.705 for Sarle's coefficient, 0.695 for Hartigan's dip and 0.594 for Wang's BI).
 
-![HBM scale](analysis/results/figures/hbm_scale.png)
+![HBM scale](Analysis/Results/figures/hbm_scale.png)
 
 ---
 
@@ -86,16 +86,16 @@ Let *H* be the grey-level histogram of ROI_2 (grey levels 1–255).
 - Trainable parameters: 4·16 + 16 + 16K + K = **114** (AB/CD) and **148** (A/B/C/D)
 - Training: Glorot-uniform initialization, Adam (learning rate 1e-3), focal loss (α = 0.46, γ = 2), 20 epochs, batch size 8, no early stopping, no class weighting
 
-The first version used TensorFlow/Keras. For the revision, the network was re-implemented in NumPy (`analysis/mlp.py`, same architecture, initialization, optimizer, loss and schedule) so that hundreds of networks train in parallel. On the folds of the first version it reproduces the Keras results within 0.07 percentage points (`analysis/validate_image_level.py`).
+The first version used TensorFlow/Keras. For the revision, the network was re-implemented in NumPy (`Analysis/mlp.py`, same architecture, initialization, optimizer, loss and schedule) so that hundreds of networks train in parallel. On the folds of the first version it reproduces the Keras results within 0.07 percentage points (`Analysis/validate_image_level.py`).
 
 ---
 
 ## Evaluation protocols
 
-- **Patient level (revision, analyses of `analysis/`).** 100 runs of five-fold cross-validation stratified by density and grouped by woman (`StratifiedGroupKFold`); both the partition and the initialization are re-drawn in every run, giving 100 × 5 = **500 models per task**. The scaler is fitted on the training folds only. Confidence intervals: patient-level bootstrap of the out-of-fold predictions.
+- **Patient level (revision, analyses of `Analysis/`).** 100 runs of five-fold cross-validation stratified by density and grouped by woman (`StratifiedGroupKFold`); both the partition and the initialization are re-drawn in every run, giving 100 × 5 = **500 models per task**. The scaler is fitted on the training folds only. Confidence intervals: patient-level bootstrap of the out-of-fold predictions.
 - **First version (files unchanged).** Image level: `StratifiedKFold` (seed 42), the same five folds in 100 runs that differ only by the weight initialization (500 models per task); the scaler was fitted on the whole dataset, and the two breasts of a woman could fall in different folds. Patient level: `StratifiedGroupKFold`, 10 repetitions (50 models per task), scaler fitted on the training folds.
 
-**Patient grouping.** The analyses of `analysis/` group the two CC images of each woman. Since the marker files contain no patient identifier, the pairs are reconstructed in `analysis/load.py` from the order of the rows, the age and the similarity of the markers. The reconstruction gives exactly 3,793 women with concordant breasts, 36 images of 18 discordant women and one woman with three images, and no woman appears in both the training and the test folds of any of the 500 folds.
+**Patient grouping.** The analyses of `Analysis/` group the two CC images of each woman. Since the marker files contain no patient identifier, the pairs are reconstructed in `Analysis/load.py` from the order of the rows, the age and the similarity of the markers. The reconstruction gives exactly 3,793 women with concordant breasts, 36 images of 18 discordant women and one woman with three images, and no woman appears in both the training and the test folds of any of the 500 folds.
 
 ---
 
@@ -121,8 +121,8 @@ The first version used TensorFlow/Keras. For the revision, the network was re-im
 - **Markers.** Every marker contributes for AB/CD (removing any one lowers the AUC by 1.0–2.8 points); for A/B/C/D, M1 adds nothing measurable once M2–M4 are present.
 - **Calibration.** The focal-loss outputs are under-confident (ECE 11.3% for AB/CD); cross-fitted Platt scaling reduces the ECE to 0.4%.
 
-![Confusion matrices](analysis/results/figures/confusion.png)
-![ROC, precision-recall and reliability](analysis/results/figures/roc_pr_calib.png)
+![Confusion matrices](Analysis/Results/figures/confusion.png)
+![ROC, precision-recall and reliability](Analysis/Results/figures/roc_pr_calib.png)
 
 ### All four VinDr-Mammo devices (image level, first version)
 
@@ -148,10 +148,10 @@ The marker definitions transfer to another device, but their values shift (histo
 
 ```bash
 pip install -r requirements.txt
-bash analysis/run_all.sh        # about 45 min on 2 CPU cores
+bash Analysis/run_all.sh        # about 45 min on 2 CPU cores
 ```
 
-`run_all.sh` reads `A_2.csv` … `D_2.csv` from the repository root and `analysis/data/bimodality_in_polygon_metrics.csv`, and writes everything to `analysis/results/`:
+`run_all.sh` reads `A_2.csv` … `D_2.csv` from the repository root and `Analysis/Data/bimodality_in_polygon_metrics.csv`, and writes everything to `Analysis/Results/`:
 
 | Script | Output |
 |---|---|
@@ -165,7 +165,7 @@ bash analysis/run_all.sh        # about 45 min on 2 CPU cores
 | `sims_misc.py` | HBM size sensitivity, entropy estimation bias, timings |
 | `figs.py`, `fig_inbreast.py` | Figures |
 
-Random seeds are fixed in the scripts; the JSON files in `analysis/results/` contain the values reported in the article.
+Random seeds are fixed in the scripts; the JSON files in `Analysis/Results/` contain the values reported in the article.
 
 ---
 
